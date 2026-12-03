@@ -1,0 +1,23 @@
+[project]
+name = "sample-hunt-telegram"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aiogram>=3,<4",
+    "numpy>=2,<3",
+    "torch==2.8.0",
+    "torchcrepe==0.0.24",
+    "torchaudio==2.8.0",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchaudio = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

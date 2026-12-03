@@ -25,3 +25,22 @@ Sample Hunt — проект Telegram-бота, который собирает 
 
 - [План для разработчика](developer-plan.md) — обработка звука, интеграция с Telegram, тесты и CI.
 - [План для менеджера](manager-plan.md) — подготовка записей и сэмплов, прослушивания и пробный запуск.
+
+## Окружение разработчика
+
+Для воспроизводимой установки на Ubuntu 24.04 x86-64 используйте Python 3.12.12 из `.python-version`, uv 0.13.12 и FFmpeg 6.1.1 из репозитория Ubuntu (пакет включает ffprobe). Ревизия пакета Ubuntu может обновляться вместе с исправлениями дистрибутива.
+
+Из корня репозитория выполните:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y ffmpeg pipx
+pipx install uv==0.13.12
+export PATH="$HOME/.local/bin:$PATH"
+
+uv python install
+uv sync --frozen
+uv run --frozen python scripts/check_environment.py
+```
+
+Команда проверки импортирует библиотеки, сверяет SHA-256 весов CREPE tiny из пакета torchcrepe, загружает модель на CPU и выводит версии FFmpeg и ffprobe. Ожидаемая SHA-256 — `d4993eea36ed1a0ad9ac549c740dae5265b049ce72004f00c2f59e01c0be8432`. На Linux uv устанавливает CPU-сборки torch и torchaudio из индекса PyTorch. [Настройка PyTorch в uv](https://docs.astral.sh/uv/guides/integration/pytorch/)
