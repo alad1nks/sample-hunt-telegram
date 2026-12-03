@@ -3,7 +3,12 @@ import subprocess
 import numpy as np
 import pytest
 
-from voice_audio import MIX_SAMPLE_RATE, MODEL_SAMPLE_RATE, VoiceDecodeError, prepare_voice
+from voice_audio import (
+    MIX_SAMPLE_RATE,
+    MODEL_SAMPLE_RATE,
+    VoiceDecodeError,
+    prepare_voice,
+)
 
 
 @pytest.mark.parametrize("channels", [1, 2])

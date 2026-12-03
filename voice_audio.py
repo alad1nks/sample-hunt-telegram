@@ -42,6 +42,7 @@ def prepare_voice(path: Path, *, recording_number: int) -> PreparedVoice:
                 "-f", "f32le", "pipe:1",
             ],
             capture_output=True,
+            check=False,
         )
         if result.returncode or not result.stdout:
             raise VoiceDecodeError(recording_number)
