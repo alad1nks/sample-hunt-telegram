@@ -1,0 +1,19 @@
+# Обе петли записаны в размере 4/4. Ноты указаны номерами MIDI.
+bpm = 120
+pause_beats = 1
+repeat_speed = 1.25
+
+[beat]
+file = "beat.wav"
+bars = 1
+
+[melody]
+file = "melody.wav"
+bars = 2
+
+[notes]
+60 = "notes/C4.wav"
+62 = "notes/D4.wav"
+64 = "notes/E4.wav"
+67 = "notes/G4.wav"
+69 = "notes/A4.wav"
