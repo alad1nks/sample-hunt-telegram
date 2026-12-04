@@ -56,3 +56,8 @@ def test_same_slot_keeps_longer_note_and_clips_overlap(catalog):
 )
 def test_no_stable_run_requests_voice_repeat(catalog, frames):
     assert isinstance(build_motif(frames, catalog), VoiceRepeat)
+
+
+def test_low_voice_retains_direction_in_instrument_register(catalog):
+    frames = contour(0, [48] * 8) + contour(0.25, [52] * 8) + contour(0.5, [55] * 8)
+    assert [n.sample.midi for n in build_motif(frames, catalog)] == [60, 64, 67]
