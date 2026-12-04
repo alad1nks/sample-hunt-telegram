@@ -17,6 +17,7 @@ class Loop:
 class Note:
     midi: int
     path: Path
+    duration_seconds: float
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ def load_catalog(directory: Path) -> SoundCatalog:
             raise ValueError(f"{key}: value out of range")
         return value
 
-    def audio(filename: str) -> Path:
+    def audio(filename: str) -> tuple[Path, float]:
         path = (directory / filename).resolve()
         if not path.is_relative_to(directory):
             raise ValueError(f"Sound outside catalog: {path}")
@@ -50,23 +51,26 @@ def load_catalog(directory: Path) -> SoundCatalog:
             with wave.open(str(path), "rb") as stream:
                 if stream.getnframes() == 0:
                     raise ValueError(f"Empty WAV file: {path}")
+                duration = stream.getnframes() / stream.getframerate()
         except (wave.Error, EOFError) as error:
             raise ValueError(f"Invalid WAV file: {path}") from error
-        return path
+        return path, duration
 
     def loop(key: str) -> Loop:
         entry = config[key]
         bars = entry["bars"]
         if type(bars) is not int or bars < 1:
             raise ValueError(f"{key}.bars: expected a positive integer")
-        return Loop(audio(entry["file"]), bars)
+        path, _ = audio(entry["file"])
+        return Loop(path, bars)
 
     notes = []
     for key, filename in config["notes"].items():
         midi = int(key)
         if str(midi) != key or not 0 <= midi <= 127:
             raise ValueError(f"Invalid MIDI note: {key}")
-        notes.append(Note(midi, audio(filename)))
+        path, duration = audio(filename)
+        notes.append(Note(midi, path, duration))
     if not notes:
         raise ValueError("Expected at least one instrument note")
 
