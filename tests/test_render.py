@@ -13,16 +13,16 @@ from voice_audio import MIX_SAMPLE_RATE, PreparedVoice
 
 def decode(path):
     raw = subprocess.check_output(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "pipe:1"]
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "2", "pipe:1"]
     )
-    return np.frombuffer(raw, dtype="<f4")
+    return np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
 
 
 def tone_level(signal, start, frequency):
     size = 2400
     i = round(start * MIX_SAMPLE_RATE)
     basis = np.exp(-2j * np.pi * frequency * np.arange(size) / MIX_SAMPLE_RATE)
-    return abs(np.dot(signal[i : i + size], basis)) / size
+    return abs(np.dot(signal[i : i + size, 0], basis)) / size
 
 
 @pytest.mark.parametrize("speed", [0.8, 1.5])
