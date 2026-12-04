@@ -11,7 +11,7 @@ from phrases import Phrase, PhraseSettings, find_phrases
 from voice_audio import MODEL_SAMPLE_RATE, PreparedVoice
 
 HOP = MODEL_SAMPLE_RATE // 100  # One estimate every 10 ms
-MIN_PERIODICITY = 0.21
+MIN_PERIODICITY = 0.5
 DEFAULT_SETTINGS = PhraseSettings()
 
 
