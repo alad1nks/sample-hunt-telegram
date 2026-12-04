@@ -56,12 +56,17 @@ def build_motif(
     frequencies = np.array([frame.frequency_hz for frame in frames])
     pitches = 69 + 12 * np.log2(frequencies / 440)
     available = np.array([sample.midi for sample in catalog.notes])
+    # Move the whole phrase by whole semitones when its typical pitch falls outside the instrument.
+    center = float(np.median(pitches))
+    shift = 0
+    if not available.min() <= center <= available.max():
+        shift = round((available.min() + available.max()) / 2 - center)
     eighth = 30 / catalog.bpm
     slots: dict[int, MotifNote] = {}
 
     for run in _stable_runs(times, pitches):
         median_pitch = 69 + 12 * np.log2(np.median(frequencies[run]) / 440)
-        sample = catalog.notes[int(np.argmin(np.abs(available - median_pitch)))]
+        sample = catalog.notes[int(np.argmin(np.abs(available - (median_pitch + shift))))]
         offset = times[run.start] - times[0]
         slot = round(offset / eighth)
         duration = (run.stop - run.start) * FRAME_SECONDS
