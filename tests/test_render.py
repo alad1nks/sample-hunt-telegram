@@ -84,3 +84,39 @@ def test_render_ducks_only_backing_during_voice(tmp_path):
         assert tone_level(mixed, start, 261.63) / tone_level(
             plain, start, 261.63
         ) == pytest.approx(expected, abs=0.05)
+
+
+def test_render_shifts_pitch_and_winds_down_like_a_tape(tmp_path):
+    catalog = load_catalog(Path(__file__).resolve().parents[1] / "assets/funny")
+    time = np.arange(MIX_SAMPLE_RATE) / MIX_SAMPLE_RATE
+    voice = PreparedVoice(
+        (np.sin(2 * np.pi * 440 * time) * 32000).astype(np.int16)[:, None],
+        np.empty(0, dtype=np.float32),
+    )
+    squeak = TrackEvent(1, 0, 1, 0, pitch_semitones=12)
+    stop = TrackEvent(1, 0, 1, 1, pitch_end_semitones=-12)
+    assert squeak.end_seconds == pytest.approx(0.5)
+    assert stop.end_seconds == pytest.approx(1 + 4 / 3)
+    audio = decode(render_mp3([squeak, stop], [voice], catalog, tmp_path / "track.mp3"))
+    assert len(audio) / MIX_SAMPLE_RATE == pytest.approx(stop.end_seconds, abs=0.05)
+
+    def dominant(start):
+        i = round(start * MIX_SAMPLE_RATE)
+        spectrum = np.abs(np.fft.rfft(audio[i : i + 4800, 0] * np.hanning(4800)))
+        return np.argmax(spectrum) * MIX_SAMPLE_RATE / 4800
+
+    assert dominant(0.2) == pytest.approx(880, abs=10)
+    assert np.max(np.abs(audio[round(0.55 * MIX_SAMPLE_RATE) : round(0.95 * MIX_SAMPLE_RATE)])) < 0.01
+    assert dominant(1.02) == pytest.approx(440, abs=15)
+    assert dominant(stop.end_seconds - 0.15) < 260
+
+
+def test_render_fades_voice_cut_edges(tmp_path):
+    catalog = load_catalog(Path(__file__).resolve().parents[1] / "assets/funny")
+    voice = PreparedVoice(
+        np.full((MIX_SAMPLE_RATE, 1), 16000, dtype=np.int16), np.empty(0, dtype=np.float32)
+    )
+    events = [TrackEvent(1, 0.2, 0.6, 0.5), TrackEvent(1, 0, 0.1, 1.5)]
+    audio = decode(render_mp3(events, [voice], catalog, tmp_path / "track.wav.mp3"))
+    # A constant offset cut without fades would jump by half of full scale at once.
+    assert np.max(np.abs(np.diff(audio[:, 0]))) < 0.02

@@ -45,3 +45,19 @@ def test_silent_voice_reports_recording_number():
     with pytest.raises(SilentVoiceError, match="№3") as error:
         find_phrases(make_voice((245, 0)), recording_number=3)
     assert error.value.recording_number == 3
+
+
+def test_tail_starts_at_last_dip_and_short_phrase_is_its_own_tail():
+    from phrases import Phrase, find_tail
+
+    time = np.arange(round(0.8 * MIX_SAMPLE_RATE)) / MIX_SAMPLE_RATE
+    level = np.where((time >= 0.5) & (time < 0.56), 0.02, 0.5)
+    level[(time >= 0.2) & (time < 0.26)] = 0.001  # Too far from the end to count
+    pcm = (level * np.sin(2 * np.pi * 300 * time) * 32767).astype(np.int16)[:, None]
+    voice = PreparedVoice(pcm, np.empty(0, dtype=np.float32))
+    tail = find_tail(voice, Phrase(0.0, 0.8))
+    assert 0.49 <= tail.start_seconds <= 0.55
+    assert tail.end_seconds == 0.8
+    short = Phrase(0.1, 0.2)
+    assert find_tail(voice, short) == short
+    assert find_tail(voice, Phrase(0.4, 0.8)).start_seconds >= 0.4
