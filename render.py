@@ -15,6 +15,8 @@ from voice_audio import MIX_SAMPLE_RATE, PreparedVoice
 RAW_STEREO = ["-f", "f32le", "-ar", str(MIX_SAMPLE_RATE), "-ac", "2"]
 DUCK_GAIN = 0.35
 PEAK_LIMIT = 0.85
+FADE_SAMPLES = MIX_SAMPLE_RATE // 200  # 5 ms on cut edges
+DUCK_RAMP_SAMPLES = MIX_SAMPLE_RATE // 50
 
 
 def _ffmpeg(args: list[str], data: bytes | None = None) -> bytes:
@@ -43,6 +45,24 @@ def _change_speed(clip: np.ndarray, speed: float, length: int) -> np.ndarray:
         clip.astype("<f4", copy=False).tobytes(),
     )
     return np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
+
+
+def _resample(clip: np.ndarray, rates: tuple[float, float], length: int) -> np.ndarray:
+    """Play the whole clip in `length` samples at a rate gliding between `rates`."""
+    first, last = rates
+    time = np.arange(length) / length
+    positions = (first * time + (last - first) * time**2 / 2) / ((first + last) / 2)
+    positions *= len(clip)
+    index = np.arange(len(clip))
+    return np.stack(
+        [np.interp(positions, index, clip[:, channel]) for channel in range(2)], axis=1
+    ).astype(np.float32)
+
+
+def _smooth(gain: np.ndarray, width: int) -> np.ndarray:
+    padded = np.pad(gain, width // 2, mode="edge")
+    sums = np.cumsum(np.insert(padded, 0, 0.0), dtype=np.float64)
+    return ((sums[width:] - sums[:-width]) / width)[: len(gain)].astype(np.float32)
 
 
 def render_mp3(
@@ -100,15 +120,28 @@ def render_mp3(
         ]
         if end <= start or not len(clip):
             continue
+        resampled = event.rates != (1, 1)
         if event.speed != 1:
-            clip = _change_speed(clip, event.speed, end - start)
+            stretched = end - start if not resampled else round(len(clip) / event.speed)
+            clip = _change_speed(clip, event.speed, max(1, stretched))
+        if resampled:
+            clip = _resample(clip, event.rates, end - start)
         count = min(len(clip), end - start)
+        clip = clip[:count] * event.gain
+        if source not in loop_paths:
+            # Loops tile seamlessly; every other cut gets short fades against clicks.
+            fade = min(FADE_SAMPLES, count // 2)
+            ramp = np.linspace(0, 1, fade, endpoint=False, dtype=np.float32)[:, None]
+            if fade and isinstance(source, int):
+                clip[:fade] *= ramp
+            if fade:
+                clip[count - fade :] *= ramp[::-1]
         target = backing if source in loop_paths else mix
-        target[start : start + count] += clip[:count] * event.gain
+        target[start : start + count] += clip
         if isinstance(source, int):
             duck[start:end] = DUCK_GAIN
 
-    mix += backing * duck[:, None]
+    mix += backing * _smooth(duck, DUCK_RAMP_SAMPLES)[:, None]
     peak = np.max(np.abs(mix), initial=0)
     if peak > PEAK_LIMIT:
         mix *= PEAK_LIMIT / peak

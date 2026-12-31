@@ -55,7 +55,10 @@ def test_build_command_with_real_crepe_and_ffmpeg(tmp_path):
         ]
     )
     assert result.path == output
-    assert [e.source for e in result.events if isinstance(e.source, int)] == [1, 2, 2]
+    voices = [e for e in result.events if isinstance(e.source, int)]
+    assert [e.source for e in voices if e.gag is None] == [1, 2]
+    assert {"stutter", "intonation", "tape_stop"} <= set(result.gags)
+    assert set(result.gags) & {"sampler", "chipmunk", "ping_pong"}
     notes = [
         e.source.stem
         for e in result.events

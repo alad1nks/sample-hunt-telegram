@@ -64,3 +64,26 @@ def find_phrases(
         raise SilentVoiceError(recording_number)
     phrases.append(Phrase(phrase_start / MIX_SAMPLE_RATE, last_sound_end / MIX_SAMPLE_RATE))
     return phrases
+
+
+def find_tail(
+    voice: PreparedVoice,
+    phrase: Phrase,
+    *,
+    min_seconds: float = 0.18,
+    max_seconds: float = 0.5,
+) -> Phrase:
+    """Return the last syllable-like chunk: it starts at the quietest dip near the end."""
+    if phrase.end_seconds - phrase.start_seconds <= min_seconds:
+        return phrase
+    window = WINDOW_SAMPLES // 2  # 10 ms
+    end = round(phrase.end_seconds * MIX_SAMPLE_RATE)
+    first = max(round(phrase.start_seconds * MIX_SAMPLE_RATE), end - round(max_seconds * MIX_SAMPLE_RATE))
+    last = end - round(min_seconds * MIX_SAMPLE_RATE)
+    starts = range(first, last + 1, window)
+    # Three windows of context keep a single quiet sample run from winning.
+    power = [
+        np.square(voice.mix_pcm[max(0, start - window) : start + 2 * window], dtype=np.float64).mean()
+        for start in starts
+    ]
+    return Phrase(starts[int(np.argmin(power))] / MIX_SAMPLE_RATE, phrase.end_seconds)

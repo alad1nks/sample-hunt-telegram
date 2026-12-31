@@ -45,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> BuiltTrack | None:
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"Ошибка сборки: {error}\n")
     print(f"Готовый трек: {result.path}")
+    print(f"Приёмы: {', '.join(result.gags)}")
     return result
 
 

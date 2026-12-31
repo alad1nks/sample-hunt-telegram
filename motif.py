@@ -23,7 +23,7 @@ class MotifNote:
 
 @dataclass(frozen=True)
 class VoiceRepeat:
-    """Repeat the source phrase in rhythm when no stable pitch was found."""
+    """No stable pitch was found: the voice gags carry the reply alone."""
 
 
 def _stable_runs(times: np.ndarray, pitches: np.ndarray) -> Iterator[slice]:
@@ -48,7 +48,7 @@ def _stable_runs(times: np.ndarray, pitches: np.ndarray) -> Iterator[slice]:
 def build_motif(
     frames: Sequence[PitchFrame], catalog: SoundCatalog
 ) -> tuple[MotifNote, ...] | VoiceRepeat:
-    """Return note onsets relative to the first voiced frame, or request a vocal repeat."""
+    """Return note onsets relative to the first voiced frame, or VoiceRepeat."""
     if not frames:
         return VoiceRepeat()
 
